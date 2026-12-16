@@ -1,0 +1,4 @@
+# Skrypty uruchomieniowe muszą mieć właściwe końce linii niezależnie od systemu, na którym zrobiono checkout
+*.command text eol=lf
+*.sh      text eol=lf
+*.bat     text eol=crlf

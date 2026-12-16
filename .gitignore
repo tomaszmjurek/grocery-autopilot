@@ -1,0 +1,27 @@
+# Klucz API i ustawienia lokalne (wzory: .env.example, config.example.json)
+.env
+config.json
+
+# dane/ – pliki użytkownika; do repozytorium trafiają tylko wzory *.example.*
+dane/*
+!dane/*.example.*
+
+# wyniki/ – raport i zrzuty ekranu z ostatniego uruchomienia
+wyniki/
+
+# .stan/ – sesja przeglądarki (ciasteczka, logowanie, adres) i cache Gemini
+.stan/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Claude Code – osobiste uprawnienia (wspólne .claude/settings.json może trafić do repo)
+.claude/settings.local.json
+
+# macOS / IDE
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,7 @@
+{
+  "_komentarz": "Klucz = fraza (wielkość liter bez znaczenia), wartość = dokładna nazwa do wyszukania ALBO pełny adres URL produktu (zaczyna się od http). Klucze zaczynające się od _ są ignorowane.",
+  "muszynianka": "Muszynianka naturalnie gazowana 1,5 l",
+  "ketchup": "Ketchup łagodny Pudliszki",
+  "szynka": "Szynka sopocka plastry",
+  "_przyklad_url": "https://zakupy.auchan.pl/wklej-tu-prawdziwy-adres-produktu"
+}
