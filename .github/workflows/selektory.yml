@@ -1,0 +1,36 @@
+name: selektory
+
+# Raz dziennie (ok. 6:00 czasu polskiego) i ręcznie ("Run workflow") sprawdza na żywo, czy selektory
+# używane przez aplikację nadal działają na zakupy.auchan.pl (test tylko do odczytu, bez logowania).
+# Uwaga: GitHub wyłącza zaplanowane workflowy po 60 dniach bez aktywności w repozytorium – wtedy
+# trzeba je włączyć ponownie w zakładce Actions.
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selektory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -m live -v
+      - name: Zrzuty ekranu przy błędzie
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zrzuty
+          path: wyniki/zrzuty/
+          if-no-files-found: ignore

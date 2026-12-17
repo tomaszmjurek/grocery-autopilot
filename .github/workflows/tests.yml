@@ -13,8 +13,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
           cache: pip
@@ -30,8 +30,8 @@ jobs:
     outputs:
       passed: ${{ steps.result.outputs.passed }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
           cache: pip
@@ -42,16 +42,14 @@ jobs:
         run: echo "passed=true" >> "$GITHUB_OUTPUT"
 
   ubuntu-fallback:
-    name: ubuntu (zamiast macOS)
+    name: ubuntu (when macOS is unavailable)
     needs: macos
-    # Warunek na output, nie na needs.macos.result: przy continue-on-error GitHub zgłasza "success"
-    # nawet wtedy, gdy job macOS się nie powiódł. !cancelled() – nie uruchamiaj po ręcznym anulowaniu przebiegu.
     if: ${{ !cancelled() && needs.macos.outputs.passed != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
           cache: pip
