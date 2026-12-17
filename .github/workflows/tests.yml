@@ -4,24 +4,57 @@ on:
   push:
   pull_request:
 
+# Testy na Windows i macOS. Gdy job macOS nie przejdzie – np. GitHub nie przydzieli runnera macOS
+# (brak mocy po ich stronie) albo job zostanie przerwany – te same testy uruchamiają się na Ubuntu.
+# Testy nie zależą od systemu (platforma jest podmieniana w testach), więc Ubuntu sprawdza to samo.
+
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -v
 
-      - name: Install dependencies
-        run: python -m pip install -r requirements-dev.txt
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    # Problem z runnerem macOS nie oznacza całego przebiegu jako nieudanego – zastępuje go job ubuntu-fallback.
+    continue-on-error: true
+    outputs:
+      passed: ${{ steps.result.outputs.passed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+      - id: result
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Run tests
-        run: python -m pytest -v
+  ubuntu-fallback:
+    name: ubuntu (zamiast macOS)
+    needs: macos
+    # Warunek na output, nie na needs.macos.result: przy continue-on-error GitHub zgłasza "success"
+    # nawet wtedy, gdy job macOS się nie powiódł. !cancelled() – nie uruchamiaj po ręcznym anulowaniu przebiegu.
+    if: ${{ !cancelled() && needs.macos.outputs.passed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -v

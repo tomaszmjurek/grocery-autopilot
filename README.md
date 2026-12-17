@@ -125,8 +125,9 @@ Gemini nie jest pytane ponownie, jeśli lista i mapowania się nie zmieniły (ca
 
 Testy nie uruchamiają przeglądarki ani Gemini – sprawdzają parsowanie gramatury, dobór opakowań, mapowania,
 raport, `config.json` i układ folderów. Testy oznaczone `xfail` opisują znane luki – po ich naprawieniu
-test zacznie przechodzić i trzeba zdjąć oznaczenie. GitHub Actions (`.github/workflows/tests.yml`) uruchamia je na macOS i Windows
-przy każdym pushu i pull requeście.
+test zacznie przechodzić i trzeba zdjąć oznaczenie. GitHub Actions (`.github/workflows/tests.yml`) uruchamia je na Windows i macOS
+przy każdym pushu i pull requeście. Gdy job macOS nie przejdzie (np. GitHub nie przydzieli runnera macOS),
+te same testy uruchamiają się na Ubuntu – testy nie zależą od systemu, więc sprawdzają to samo.
 
 ## Uruchamianie jednym kliknięciem z Pulpitu
 
