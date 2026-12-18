@@ -20,7 +20,7 @@ pytestmark = pytest.mark.live
 ZRZUTY = Path("wyniki") / "zrzuty"
 ZAPYTANIA = ["mleko", "mąka pszenna", "masło"]
 SYGNATURY_BLOKADY = re.compile(
-    r"access denied|request blocked|akamai|captcha|are you a robot|verify you are human|"
+    r"access denied|request blocked|403 error|confirm you are human|security check|akamai|captcha|are you a robot|verify you are human|"
     r"unusual traffic|just a moment|odmowa dostępu|brak dostępu",
     re.I,
 )
@@ -41,7 +41,12 @@ def przegladarka():
 @pytest.fixture
 def page(przegladarka, request):
     # świeży, nietrwały i niezalogowany kontekst
-    context = przegladarka.new_context(locale="pl-PL", viewport={"width": 1366, "height": 900})
+    # Headless Chrome przedstawia się jako „HeadlessChrome” – sklep (CloudFront) odpowiada wtedy 403,
+    # więc używamy zwykłego User-Agenta tej samej przeglądarki.
+    probe = przegladarka.new_context()
+    ua = probe.new_page().evaluate("navigator.userAgent").replace("HeadlessChrome", "Chrome")
+    probe.close()
+    context = przegladarka.new_context(locale="pl-PL", viewport={"width": 1366, "height": 900}, user_agent=ua)
     pg = context.new_page()
     yield pg
     rep = getattr(request.node, "rep_call", None)
@@ -55,15 +60,24 @@ def page(przegladarka, request):
     context.close()
 
 
+def _widoczny_tekst(page) -> str:
+    """Tytuł + widoczny tekst strony. Celowo NIE page.content(): zwykła strona Auchan ma w skryptach
+    słowa typu „captcha”/„akamai”, więc szukanie w HTML myliłoby zmianę selektorów z blokadą."""
+    try:
+        return page.title() + " " + page.locator("body").inner_text(timeout=5000)[:50_000]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def wyglada_na_blokade(page) -> bool:
+    return bool(SYGNATURY_BLOKADY.search(_widoczny_tekst(page)))
+
+
 def _sprawdz_blokade(page, co: str) -> None:
     """Jeśli nie ma kart produktów, a strona wygląda na wyzwanie antybotowe – zgłoś BLOKADĘ, nie zmianę selektorów."""
     if page.locator(SEL_CARD).count() > 0:
         return
-    try:
-        tresc = page.content()[:200_000] + " " + page.title()
-    except Exception:  # noqa: BLE001
-        tresc = ""
-    if SYGNATURY_BLOKADY.search(tresc):
+    if wyglada_na_blokade(page):
         pytest.fail(
             f"SKLEP ZABLOKOWAŁ ZAPYTANIE ({co}) – strona wygląda na wyzwanie antybotowe / odmowę dostępu. "
             "To NIE jest zmiana selektorów; sprawdź ręcznie, czy sklep działa."
@@ -96,9 +110,5 @@ def test_strona_glowna_niezalogowany(page):
 
 
 def _sprawdz_blokade_glowna(page) -> None:
-    try:
-        tresc = page.content()[:200_000] + " " + page.title()
-    except Exception:  # noqa: BLE001
-        return
-    if page.locator(SEL_LOGIN).count() == 0 and SYGNATURY_BLOKADY.search(tresc):
+    if page.locator(SEL_LOGIN).count() == 0 and wyglada_na_blokade(page):
         pytest.fail("SKLEP ZABLOKOWAŁ ZAPYTANIE (strona główna) – to NIE jest zmiana selektorów.")

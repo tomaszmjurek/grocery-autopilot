@@ -129,6 +129,24 @@ test zacznie przechodzić i trzeba zdjąć oznaczenie. GitHub Actions (`.github/
 przy każdym pushu i pull requeście. Gdy job macOS nie przejdzie (np. GitHub nie przydzieli runnera macOS),
 te same testy uruchamiają się na Ubuntu – testy nie zależą od systemu, więc sprawdzają to samo.
 
+### Test live selektorów Auchan
+
+`tests/test_selektory_live.py` (znacznik `live`) otwiera na żywo zakupy.auchan.pl w świeżej, niezalogowanej
+przeglądarce i sprawdza, czy selektory używane przez aplikację nadal działają: dla 3 zapytań (mleko, mąka pszenna,
+masło) `collect_candidates` musi zwrócić produkty z tytułem, przyciskiem „dodaj” i choć jedną rozpoznaną gramaturą,
+a na stronie głównej musi być widoczny przycisk logowania. Test tylko czyta – niczego nie klika w koszyku
+i się nie loguje. Zwykłe `pytest` go pomija.
+
+```bash
+PLAYWRIGHT_CHANNEL=chrome .venv/bin/python -m pytest -m live -v   # lokalnie z zainstalowanym Chrome
+```
+
+Workflow `.github/workflows/selektory.yml` uruchamia go codziennie (ok. 6:00) oraz ręcznie przyciskiem „Run workflow”
+w zakładce Actions. Przy błędzie zrzuty ekranu trafiają do artefaktu `zrzuty` (też lokalnie: `wyniki/zrzuty/live_*.png`).
+Jeśli sklep zablokuje zapytanie (strona antybotowa, 403), test zgłasza to wprost jako BLOKADĘ – to nie znaczy,
+że selektory się zmieniły; wtedy sprawdź ręcznie lub spróbuj ponownie. GitHub wyłącza zaplanowane workflowy
+po 60 dniach bez aktywności w repozytorium – trzeba je wtedy włączyć ponownie w zakładce Actions.
+
 ## Uruchamianie jednym kliknięciem z Pulpitu
 
 ### macOS
